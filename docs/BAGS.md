@@ -51,7 +51,9 @@ Codex `gpt-6-astra` review: round 1 (2026-10-20), one BLOCKER (the header's boun
   - **`EmptyBagIcon`** (70707, ContainerFrame.xml:153, ARTWORK, all points, hidden): in the combined
     window an empty slot shows its bag's icon, greyed (`SetAppearanceToEmptyBagSlot`, :1940:
     `SetShown`, `SetTexture`, `SetVertexColor`, `SetDesaturation`; `SyncAppearanceWithHasItem`,
-    :1962, from `UpdateItems` and `UpdateCooldowns`). No Blizzard path writes its alpha.
+    :1962, from `UpdateItems` and `UpdateCooldowns`). No Blizzard path calls its `SetAlpha`, but
+    the `SetVertexColor` carries an alpha (0.5 read back), and **a texture's `SetVertexColor` with
+    an alpha sets its alpha** (SkinProbe BF.1/BF.2, 71542, #226).
   - The combined window's `ItemSlotBackground` (70450) is gone in 70707, its template too.
   - From 70707 the shared `ItemButton` intrinsic masks the icon, the normal and the pushed texture
     (`Mask`, `common-iconmask`, Blizzard_ItemButton/Shared/ItemButtonTemplate.xml:19). Judged
@@ -60,8 +62,11 @@ Codex `gpt-6-astra` review: round 1 (2026-10-20), one BLOCKER (the header's boun
   - **Every `UpdateItems`** (ContainerFrame.lua:1191-1239) rewrites the icon (texture or atlas, and
     whether it shows), the IconBorder (show, texture, colour), the overlays, the counts, the
     desaturation and the junk icon.
-  - The bag refresh paths read here never reset the rim's or the bag icon's alpha, so a fade
-    holds. The shared `ItemButtonMixin:SetAlpha` (Blizzard_ItemButton/Shared/ItemButtonTemplate.lua:233)
+  - The bag refresh paths read here never call the rim's or the bag icon's `SetAlpha`. The bag
+    icon's recolour sets its alpha all the same, on every `UpdateCooldowns` too (every cast's
+    `BAG_UPDATE_COOLDOWN`), with no `UpdateItems` after it: until #226 the greyed icons showed
+    from a cast to the next bag update. The kit's fade hooks `SetVertexColor` as well as
+    `SetAlpha`, so the fade holds. The shared `ItemButtonMixin:SetAlpha` (Blizzard_ItemButton/Shared/ItemButtonTemplate.lua:233)
     can write the icon's and the IconBorder's alpha; it isn't called on the bag update path, and
     we never call it (Codex). `NewItemTexture` and `flash` are alpha-animated: never touched.
   - **Updates:** `BAG_UPDATE` marks a window dirty, and an OnUpdate flush calls `Update`; `UpdateItems`
@@ -150,7 +155,8 @@ Both windows need them, and the next ones will too.
 - **Each pass:**
   - the `NormalTexture` (read by `GetNormalTexture`) faded;
   - `EmptyBagIcon` faded (the combined window's greyed bag icon; the owner, 2026-11-11: the well
-    stays plain glass, as in the separate bags). Blizzard never writes its alpha, so no hook on
+    stays plain glass, as in the separate bags). Held through Blizzard's recolour by the kit's own
+    hooks on the icon (`SetAlpha`, `SetVertexColor`, #226), so no hook on
     `SyncAppearanceWithHasItem` (Codex, #170);
   - **the empty slot:** the `icon` dimmed to 0 (`kit:Dim(icon, 0)`) while the button's `hasItem` is
     nil and the icon holds an atlas (both read, never written). It's `kit:Dim(icon, nil)` once

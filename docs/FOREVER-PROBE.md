@@ -268,6 +268,23 @@ Every check passes but the one after `/reload` (BG.6).
 | BG.7 | The cost: Glass UI's memory before and after, the framerate with every bag open | **Run 1:** Glass UI 394 KB before, 757 KB with 4 windows and 34 slots open (combined, 30 slots: 646 KB); about 150 fps throughout. Acceptable: the Section fallback isn't needed. **70888:** run #164 1092 KB before, 2034 KB with 6 windows and 52 slots, 2489 KB combined (48); run #257 3755 KB before, 3740-4412 KB with 6 windows and 64 slots (the search, move and sort checks: its first separate check ran with no bag open), 5595 KB combined (58). 55-70 fps in both, the runs taken in a crowded capital and in the open world, so not comparable with run 1. |
 | BG.8 | 70707 on (#170): an icon set from a file reads no atlas (`BG.atlas`, the empty test's premise); empty slots read from the client (`C_Container.GetContainerItemInfo`), not the skin's key, with free slots in a bag shown but none found a FAIL; the combined window's greyed bag icon faded | **70888: passes in both runs.** `BG.atlas`: `bags-item-slot64`, then nothing after `SetTexture`. Every empty slot the client reports was found (0 unread) and dimmed: 7 and 3 in run #164, 24 and 22 in run #257. Every combined bag icon was faded, and given back when off. |
 
+#### The bag icons after a disenchant (#226)
+
+`/fp steps skin bagflash`. On 71346 the owner saw every empty slot of the combined window show its
+greyed bag icon for a split second after a disenchant, on slots the skin had styled (the wells
+drawn). No Blizzard path called that icon's `SetAlpha` (docs/BAGS.md), so it was measured: from each bag or
+loot event (`BAG_UPDATE*`, `ITEM_PUSH`, `ITEM_LOCK_CHANGED`, `LOOT_*`, `BAG_NEW_ITEMS_UPDATED`,
+`BAG_CONTAINER_UPDATE`, the player's `UNIT_SPELLCAST_SUCCEEDED`), every frame for 3 s, the open
+windows' shown item buttons: how many the skin styled, how many the pool made since the watch began,
+and each shown bag icon, lit (visible, alpha above 0) or not and still held faded by the kit. Each
+change is kept with its frame and time, the events between, the first lit slot in detail, and a
+screenshot at the first lit frame. Events and reads only: no hook on the windows or the buttons.
+Two disenchants, saved as `SkinProbeDB.results["BF.1"]` and `["BF.2"]`.
+
+| # | Question | Result |
+|---|---|---|
+| BF.1, BF.2 | A disenchant with the combined window open: does a bag icon light, on a styled button, still held faded? | **71542, 2026-12-18, run #838: yes, every one, held.** 76 slots, all styled, none new from the pool. At the cast's `BAG_UPDATE_COOLDOWN` all 14 then 15 shown bag icons lit at once, each at **alpha 0.50**, each still held faded by the kit: no `SetAlpha` had reached the hook. They went back to 0 at the next `UpdateItems` (the loot's `ITEM_PUSH` / `BAG_UPDATE`, 0.1 to 0.8 s later), where the skin's pass fades them again. Lit on 113 and 524 frames (the second run's first burst was a `BAG_UPDATE_COOLDOWN` with no bag update after it). The owner saw the flash both times; the screenshot shows the icons in the glass wells. **The cause:** `UpdateCooldowns` → `SyncAppearanceWithHasItem` → `SetAppearanceToEmptyBagSlot` calls `SetVertexColor(EMPTY_BAG_SLOT_EFFECT_COLOR:GetRGBA())`, and **a texture's `SetVertexColor` with an alpha sets its alpha** (`GetAlpha` reads it), past a `SetAlpha` hook. Without an alpha it leaves the alpha alone (CH.2). The kit now also hooks `SetVertexColor` on each faded region (#226); WowTestKit#153 for the mock |
+
 ### The merchant's layout (#84, docs/MERCHANT.md section 4)
 
 `/fp steps skin merchantlayout`: sections (closer to Blizzard's) against the mockup's bar, switched

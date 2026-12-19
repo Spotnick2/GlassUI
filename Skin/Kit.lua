@@ -109,7 +109,7 @@ local function holdAt(kit, region, to, onAlpha)
     faded[region].onAlpha = onAlpha
     if not hooked[region] then
         hooked[region] = true
-        hooksecurefunc(region, "SetAlpha", function(r, alpha)
+        local function blizzardAlpha(r, alpha)
             local s = faded[r]
             if not s or s.busy then return end
             local taken = type(API.Plain(alpha)) == "number"
@@ -118,7 +118,20 @@ local function holdAt(kit, region, to, onAlpha)
                 hold(r)
                 if taken then tell(r, s) end
             end
-        end)
+        end
+        hooksecurefunc(region, "SetAlpha", blizzardAlpha)
+        -- A texture's SetVertexColor with an alpha sets its alpha too, past
+        -- the SetAlpha hook: the combined bags' greyed bag icon came back at
+        -- 0.5 on every BAG_UPDATE_COOLDOWN (SkinProbe BF.1/BF.2, 71542, #226).
+        -- Without an alpha it leaves the alpha alone (CH.2, 70450).
+        if type(region.SetVertexColor) == "function" then
+            -- The alpha may be secret (the 71542 dump allows it), and a secret
+            -- is never compared, not even with nil (the porting guide): only
+            -- a faded region's call is read, secrecy first.
+            hooksecurefunc(region, "SetVertexColor", function(r, _, _, _, alpha)
+                if faded[r] and (API.IsSecret(alpha) or alpha ~= nil) then blizzardAlpha(r, alpha) end
+            end)
+        end
     end
     hold(region)
     -- A texture with a gradient ignores SetAlpha, whatever the order, and
@@ -184,6 +197,17 @@ local function unblank(tex, s)
     elseif s.file ~= nil then pcall(tex.SetTexture, tex, s.file) end
 end
 
+-- Our own SetVertexColor: its alpha is the texture's alpha too (#226), so on
+-- a faded region the fade's hook mustn't take it for Blizzard's, and the
+-- fade still holds after it.
+local function vertex(tex, r, g, b, a)
+    local s = faded[tex]
+    if s then s.busy = true end
+    local ok = pcall(tex.SetVertexColor, tex, r, g, b, a)
+    if s then s.busy = false; hold(tex) end
+    return ok
+end
+
 -- Desaturate and recolour a texture. Its desaturation and colour are read
 -- first, once, and kept until Restore.
 function K:Tint(tex, r, g, b, a)
@@ -194,14 +218,14 @@ function K:Tint(tex, r, g, b, a)
         tinted[tex] = s
     end
     tex:SetDesaturated(true)
-    tex:SetVertexColor(r, g, b, a or 1)
+    vertex(tex, r, g, b, a or 1)
     return true
 end
 
 local function untint(tex, s)
     tinted[tex] = nil
     pcall(tex.SetDesaturated, tex, s.desat)
-    pcall(tex.SetVertexColor, tex, API.Plain(s.r) or 1, API.Plain(s.g) or 1, API.Plain(s.b) or 1, API.Plain(s.a) or 1)
+    vertex(tex, API.Plain(s.r) or 1, API.Plain(s.g) or 1, API.Plain(s.b) or 1, API.Plain(s.a) or 1)
 end
 
 --------------------------------------------------------------------------------
@@ -385,14 +409,17 @@ end
 -- A live skin turned off: every fade back to Blizzard's latest alpha, every
 -- blank and tint given back, our panels hidden.
 function K:Restore()
+    -- The tints before the fades: a tint's colour carries the alpha read
+    -- before it, and on a region also faded the fade's is Blizzard's latest
+    -- (#226), so the fade's restore comes last.
+    for tex, s in pairs(tinted) do
+        if s.kit == self then untint(tex, s) end
+    end
     for region, s in pairs(faded) do
         if s.kit == self then unfade(region, s) end
     end
     for tex, s in pairs(blanked) do
         if s.kit == self then unblank(tex, s) end
-    end
-    for tex, s in pairs(tinted) do
-        if s.kit == self then untint(tex, s) end
     end
     for fs, s in pairs(coloured) do
         if s.kit == self then untext(fs, s) end

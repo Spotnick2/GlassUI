@@ -72,7 +72,10 @@ eq(F.ScrollFrame.ScrollBar:GetAlpha(), 1, "the scroll bar RestedXP's")
 local piece = GN.TopEdge
 WoW.rxpTheme(0.5, 0.2, 0.1)
 eq(GN.TopEdge, piece, "(the stub) the pieces reused")
-eq(piece:GetAlpha(), 1, "(the stub) the theme brought the alpha back")
+eq(BF.TopEdge:GetAlpha(), 1, "(the stub) the theme brought the alpha back")
+-- A recolour with an alpha sets it too, past the SetAlpha hook: the kit holds
+-- that at once (#226), with no wait for the next pass.
+eq(piece:GetAlpha(), 0, "a piece re-coloured with an alpha: held at once")
 eq(piece._vertex[1], 0.5, "(the stub) and re-coloured it")
 WoW.flushTimers(0)
 for _, f in ipairs({ GN, BF, FT }) do allFaded(f, "after a theme change") end

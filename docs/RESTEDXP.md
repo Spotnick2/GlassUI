@@ -116,8 +116,11 @@ footer stay.
   - it calls `kit:Fade` on every backdrop piece it finds, every pass: the kit captures and hooks a
     region once, and reasserts and reads back its alpha each time. That reassertion is what holds
     the fade after RestedXP's `SetBackdrop`, which reuses the pieces (`NineSlice`) and only sets
-    their textures and vertex colours, never their alpha (Blizzard's `Backdrop.lua`); QS.2 measured
+    their textures and vertex colours, never their `SetAlpha` (Blizzard's `Backdrop.lua`); QS.2 measured
     the alpha coming back, so the pass after `UpdateVisuals` covers it whatever the mechanism.
+    The likely one, measured on the bags since (#226, 71542): a texture's `SetVertexColor` with an
+    alpha sets its alpha, and the backdrop colours carry one. The kit's fade now hooks
+    `SetVertexColor` too, so a recoloured piece is held at once; the pass stays for the rest;
     `ClearBackdrop` sets each piece's texture to nil and neither hides nor releases it;
   - our row hosts and card glass are made once per pooled frame, kept in weak tables;
   - it never walks into RestedXP's item or target frames.
