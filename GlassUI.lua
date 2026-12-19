@@ -199,8 +199,7 @@ local function slash(msg)
     elseif cmd == "failures" then
         failures()
     elseif cmd == "version" then
-        say("version " .. GUI.VersionText() .. ", client " .. API.ClientBuild()
-            .. ", measured on " .. GUI.MEASURED_ON_BUILD)
+        say("version " .. GUI.VersionText() .. ", client " .. API.ClientBuild())
     else
         for _, line in ipairs(helpLines()) do say(line) end
     end
@@ -230,11 +229,6 @@ boot:SetScript("OnEvent", function(_, event, arg1)
         GUI.Engine.Start()
     elseif event == "PLAYER_ENTERING_WORLD" then
         GUI.Theme.Retry()
-        -- arg1 = isInitialLogin. The build warning asks the developer to re-measure.
-        if arg1 and GUI.IsDev() and API.ClientBuild() ~= GUI.MEASURED_ON_BUILD then
-            say("client build " .. API.ClientBuild() .. " differs from the one this addon was measured on ("
-                .. GUI.MEASURED_ON_BUILD .. "). Things may misbehave until it is re-checked.")
-        end
     end
 end)
 API.RegisterEvents(boot, { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD" }, "boot")

@@ -101,7 +101,7 @@ page (Esc > Options > AddOns > Glass UI), or `/glassui help` for every command.
   happened.
 - **Not in glass yet:** tooltips, the spellbook and talents, the auction house, professions, the
   group finder and the friends list. They keep Blizzard's look for now.
-- **This is an early version** (an alpha), tested on the 1.60.1.70888 client.
+- **This is an early version** (an alpha).
 
 ## Reporting a problem
 
@@ -117,7 +117,8 @@ Lua errors are hidden by default on this client. If something seems broken, type
 
 - Tests: `pwsh tests/run.ps1` (Lua 5.1, needs LibGlass and ForeverProbe checkouts at `..\LibGlass`
   and `..\ForeverProbe`, or `$env:LIBGLASS` / `$env:FOREVERPROBE`).
-- Deploy a dev copy: `pwsh Tools/deploy.ps1 -Probe`.
+- Deploy a dev copy: `pwsh Tools/deploy.ps1 -Probe`. LibGlass comes at its `.pkgmeta` pin;
+  `-SiblingLibs` takes `..\LibGlass` as it is.
 - [CLAUDE.md](https://github.com/Spotnick2/GlassUI/blob/main/CLAUDE.md) has the conventions,
   [docs/PLAN.md](https://github.com/Spotnick2/GlassUI/blob/main/docs/PLAN.md) the plan and the skin
   contract, and

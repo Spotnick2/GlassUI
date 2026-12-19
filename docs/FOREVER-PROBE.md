@@ -10,8 +10,9 @@ milestones), not on the probe's copy.
 
 ## Running it
 
-1. `pwsh Tools\deploy.ps1 -Probe` (deploys Glass UI, LibGlass, ForeverProbe and SkinProbe), then
-   `/console scriptErrors 1` and `/reload` in game.
+1. `pwsh Tools\deploy.ps1 -Probe` (deploys Glass UI, LibGlass at its pin, ForeverProbe and SkinProbe), then
+   `/console scriptErrors 1` and `/reload` in game. ForeverProbe's `deploy.ps1 -Module` checks the probe:
+   a TOC without its dependency, a missing file or a `luac -p` failure copies nothing and says why (#220).
 2. `/fp steps skin wave1`, then `/fp steps skin map`, then `/fp steps skin gradient`. Each is a
    panel of buttons: do what a step says, answer its questions, type anything odd into its Note box.
    Each ends with `/reload`, which saves the results to disk; nothing needs pasting. The suite
@@ -767,7 +768,8 @@ The results are in `SkinProbeDB.results["DM.<label>"]` and the log.
 
 ## Facts already known (don't re-measure)
 
-- **Glass UI is measured on 1.60.1.70450** (`MEASURED_ON_BUILD`). 70450 and 70425 are the same UI:
+- **Each finding names the build it was measured on**; the addon keeps no build of its own (#219:
+  a new build is a diff, only an Interface bump is a full re-check). 70450 and 70425 are the same UI:
   the API dumps are identical, and `origin/forever` changed only `version.txt`. The merchant passed on
   70425, and its taint pass ran on 70450. The other wave-1 measurements above are from 70374. From
   70374 to 70425 the popups, the character sheet and the map changed in FrameXML (the popups gained

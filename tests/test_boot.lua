@@ -25,7 +25,9 @@ eq(SLASH_GLASSUI2, "/gui", "/gui is the short name (/glass is GlassUnitFrames')"
 
 -- The commands answer.
 GUI._test.slash("version")
-check(table.concat(WoW.chat, "\n"):find("measured on 1.60.1.71037", 1, true), "/glassui version")
+local versionLine = table.concat(WoW.chat, "\n")
+check(versionLine:find("client 1.60.1.71037", 1, true), "/glassui version: the client's build")
+check(not versionLine:find("measured", 1, true), "/glassui version: no build it was checked on (#219)")
 WoW.chat = {}
 GUI._test.slash("failures")
 check(table.concat(WoW.chat, "\n"):find("no failures recorded", 1, true), "/glassui failures")
