@@ -32,7 +32,6 @@ for _, f in ipairs(tocFiles()) do
 end
 
 local GUI = loadAddon()
-eq(GUI.MEASURED_ON_BUILD, "1.60.1.71037", "MEASURED_ON_BUILD")
 
 -- Every texture the library names ships with it. No Media of our own.
 local root = libGlassRoot()
@@ -47,13 +46,17 @@ eq(GUI.Glass.MEDIA, "Interface\\AddOns\\GlassUI\\Libs\\LibGlass-1.0\\Media\\",
 check(GUI.Glass ~= LibStub("LibGlass-1.0"), "Glass is our own instance, not the library")
 eq(GUI.Glass.STYLE.thinRim, true, "thin rims (Pearl, and the clean fallback)")
 
--- The dev-build notice: a deployed dev copy on another build says so once at login.
+-- No addon announces the build it was checked on (#219, the root rule): a dev
+-- copy on another build says nothing about it, through the whole login (the
+-- load fires ADDON_LOADED, PLAYER_LOGIN and PLAYER_ENTERING_WORLD from a
+-- cleared chat) and a later world entry.
 WoW.build, WoW.version = "70400", "dev"
 loadAddon()
-check(table.concat(WoW.chat, "\n"):find("differs from the one this addon was measured on", 1, true), "dev copy warns")
-WoW.build, WoW.version = "70400", "v0.1.0"
-loadAddon()
-check(not table.concat(WoW.chat, "\n"):find("differs", 1, true), "a release keeps quiet")
-WoW.build = "71037"
+WoW.fire("PLAYER_ENTERING_WORLD", false, true)
+WoW.flushTimers(0)
+local login = table.concat(WoW.chat, "\n")
+check(not login:lower():find("build", 1, true) and not login:find("70400", 1, true),
+      "a dev copy on another build prints nothing about the build: " .. login)
+WoW.build, WoW.version = "71037", "v0.1.0"
 
 done("test_toc")

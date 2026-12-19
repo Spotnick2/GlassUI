@@ -33,7 +33,8 @@ file doesn't cover something, check how those handle it before you invent a new 
   [docs/GROUP-LAYOUT.md](docs/GROUP-LAYOUT.md) records what was measured and what wasn't.
 
 The settings page shows both. The skins are parked: the engine, kit, theme and merchant (#3, #4) are
-on `main`, the popups (#5) on branch `popups`, all to be revisited. Measured on 1.60.1.70450.
+on `main`, the popups (#5) on branch `popups`, all to be revisited. Each finding names the build it
+was measured on (docs/FOREVER-PROBE.md); the addon keeps no build constant (#219).
 
 ## The skin contract (non-negotiable)
 
@@ -107,8 +108,9 @@ Lua 5.1 at `C:\Program Files (x86)\Lua\5.1\` (`lua.exe`, `luac.exe`). No build s
 pwsh tests\run.ps1                                                   # luac -p on the TOC files (+ probe), then every tests\test_*.lua, through WowTestKit at its pin (needs ..\LibGlass and ..\ForeverProbe, or $env:LIBGLASS / $env:FOREVERPROBE)
 pwsh tests\run.ps1 -KitDev                                           # the same against the ..\WowTestKit working copy, not the pin
 & 'C:\Program Files (x86)\Lua\5.1\lua.exe' tests\test_boot.lua      # one test, from the repo root, once run.ps1 has fetched the kit
-pwsh Tools\deploy.ps1                                                # copy the addon into AddOns
-pwsh Tools\deploy.ps1 -Probe                                         # ...plus ForeverProbe and SkinProbe
+pwsh Tools\deploy.ps1                                                # copy the addon into AddOns, LibGlass at its .pkgmeta pin (#224)
+pwsh Tools\deploy.ps1 -SiblingLibs                                   # ...with ..\LibGlass (or $env:LIBGLASS) as it is, to try library work
+pwsh Tools\deploy.ps1 -Probe                                         # ...plus SkinProbe, through ForeverProbe's deploy.ps1 -Module (#220): it checks, lints and stamps the module
 ```
 
 - Default AddOns path: `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns`, the live
