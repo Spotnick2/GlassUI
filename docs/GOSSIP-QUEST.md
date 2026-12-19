@@ -104,7 +104,7 @@ Mainline, `[Game]` = Camelot.
 - **#109:** no ShowAnim on either window (no AnimationGroup in the gossip or quest files), so a fade
   at the show isn't undone.
 - **ScrollBox first layout** (gossip): the engine styles at OnShow, deferred, never at load (Ellesmere
-  v9.8.6 WindowPacks, "a skin must NEVER be the thing that triggers a ScrollBox-backed", ~12837). The
+  v10.2 WindowPacks, "a skin must NEVER be the thing that triggers a ScrollBox-backed", 16969). The
   skin never walks or touches the rows.
 - **DialogueUI** (`References\Addons\QuestsLeveling\DialogueUI`, 1.0.7c; not installed here)
   replaces both windows by unregistering their events (`CustomGossipFrameManager`'s `GOSSIP_SHOW`,

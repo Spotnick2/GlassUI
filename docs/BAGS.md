@@ -113,7 +113,8 @@ Both windows need them, and the next ones will too.
   - `GUI.Engine.Register({ key = "bags", title = "Bags", risk = "plain", live = true, backing =
     "window", frames = ContainerFrame1..7 and ContainerFrameCombinedBags (those that exist), owners =
     { "Bagnon", "Baganator", "AdiBags", "ArkInventory", "BetterBags", "EllesmereUIBags" } })`.
-  - `EllesmereUIBags` reparents the separate and combined windows (EUI_Bags_Start.lua:530) and
+  - `EllesmereUIBags` reparents the separate and combined windows (v10.2 EUI_Bags_Start.lua:603,
+    606; the keyring's frame out while it's open and back on hide, 621-627) and
     depends on EllesmereUI, not on its Blizzard skin, which the engine already stands down for
     (Codex).
   - An owner loaded means Glass UI steps aside, as for the siblings.

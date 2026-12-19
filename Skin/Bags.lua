@@ -169,7 +169,7 @@ GUI.Engine.Register({
     live = true,
     backing = "window",
     -- A bag replacement owns the windows: we step aside (EllesmereUIBags
-    -- reparents them, EUI_Bags_Start.lua:530; Bagnon on SetID).
+    -- reparents them, v10.2 EUI_Bags_Start.lua:603-606; Bagnon on SetID).
     owners = { "Bagnon", "Baganator", "AdiBags", "ArkInventory", "BetterBags", "EllesmereUIBags" },
     frames = windows,
     install = function(kit, frame)

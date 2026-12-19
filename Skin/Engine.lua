@@ -20,8 +20,8 @@
 --
 -- Everything runs at a window's OnShow (and at once when it's already shown),
 -- never before: a ScrollBox window's first layout is Blizzard's to make
--- (Ellesmere v9.8.6 WindowPacks, "a skin must NEVER be the thing that
--- triggers a ScrollBox-backed", ~12837), and a yielding addon's login
+-- (Ellesmere v10.2 WindowPacks, "a skin must NEVER be the thing that
+-- triggers a ScrollBox-backed", 16969), and a yielding addon's login
 -- handler may still be running at our PLAYER_LOGIN.
 --
 -- Hooks can't be removed, so every callback checks Engine.Active first, and
@@ -195,7 +195,7 @@ function Engine.Start()
     Engine.started = true
     -- Under the gamepad interface style, no hook this session. Ellesmere v9.6.1
     -- said hooks on Blizzard windows break its secure navigation; v9.8.4
-    -- withdrew that, and from 70707 the navigation calls frame callbacks
+    -- withdrew that (v10.2 EllesmereUI_UICore.lua:1890-1896), and from 70707 the navigation calls frame callbacks
     -- through securecallfunction. Kept until a controller run measures it
     -- (docs/PLAN.md, client-wide hazards; #171).
     if gamepad() then Engine.standDown = "gamepad" return end
