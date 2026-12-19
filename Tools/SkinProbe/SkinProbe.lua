@@ -1624,6 +1624,170 @@ Probe:Steps("bags", {
     { text = "Type /reload to save the results.", reload = true },
 })
 
+-- The bag icon flash (#226): after a disenchant, the combined window's empty
+-- slots showed their greyed bag icon for a moment, on styled slots. From each
+-- bag or loot event, every frame for BF_WINDOW s: every open window's shown item
+-- buttons, how many the skin styled, how many are new since the watch began,
+-- and each shown bag icon (EmptyBagIcon): visible with an alpha above 0 ("lit"),
+-- still held faded by the skin's kit. Each change kept with its frame and time,
+-- the events between; the first lit slot in detail; a screenshot at the first
+-- lit frame. Saved as BF.<label>. Events and reads only: no hook on Blizzard's
+-- windows or buttons (they're on the item use path).
+local BF_EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "ITEM_PUSH", "ITEM_LOCK_CHANGED",
+                    "LOOT_OPENED", "LOOT_CLOSED", "BAG_NEW_ITEMS_UPDATED", "BAG_CONTAINER_UPDATE" }
+local BF_WINDOW, BF_LINES = 3, 400
+local bf
+
+local function bfLine(text)
+    if #bf.lines < BF_LINES then bf.lines[#bf.lines + 1] = text else bf.dropped = bf.dropped + 1 end
+end
+
+local function bfSample()
+    local B, G = bagsUI()
+    local s = G and G.Engine and G.Engine.byKey and G.Engine.byKey.bags
+    local kit = s and s.kit
+    local active = G and G.Engine and G.Engine.Active and G.Engine.Active("bags")
+    local n, unstyled, new, shown, held, lit, litUnheld, litUnstyled = 0, 0, 0, 0, 0, 0, 0, 0
+    local detail
+    for _, name in ipairs(BAG_WINDOWS) do
+        local f = frameByName(name)
+        if f and seen(f) then
+            for _, b in ipairs({ f:GetChildren() }) do
+                if type(b.icon) == "table" and type(b.IconBorder) == "table" and seen(b) then
+                    n = n + 1
+                    if not bf.known[b] then new = new + 1 end
+                    local styled = B ~= nil and B.slots[b] ~= nil
+                    if not styled then unstyled = unstyled + 1 end
+                    local e = b.EmptyBagIcon
+                    local okS, sh = call(e, "IsShown")
+                    if okS and plain(sh) == true then
+                        shown = shown + 1
+                        local isHeld = kit ~= nil and type(kit.IsFaded) == "function" and kit:IsFaded(e) or false
+                        if isHeld then held = held + 1 end
+                        local okV, v = call(e, "IsVisible")
+                        local okA, a = call(e, "GetAlpha")
+                        a = okA and plain(a) or nil
+                        if okV and plain(v) == true and (type(a) ~= "number" or a > 0.01) then
+                            lit = lit + 1
+                            if not isHeld then litUnheld = litUnheld + 1 end
+                            if not styled then litUnstyled = litUnstyled + 1 end
+                            if not detail then
+                                local bag, slot = bagSlot(b)
+                                detail = "first lit: bag " .. tostring(bag) .. " slot " .. tostring(slot) .. ", alpha "
+                                    .. num(a) .. ", held " .. tostring(isHeld) .. ", styled " .. tostring(styled)
+                                    .. ", new " .. tostring(not bf.known[b]) .. ", hasItem " .. show(b.hasItem)
+                                    .. ", empty " .. tostring(slotEmpty(bag, slot))
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return "slots " .. n .. " unstyled " .. unstyled .. " new " .. new .. " | bag icons shown " .. shown .. " held "
+        .. held .. " lit " .. lit .. " (unheld " .. litUnheld .. ", unstyled " .. litUnstyled .. ") | active "
+        .. tostring(active), lit, detail
+end
+
+local function bfTick(where)
+    local state, lit, detail = bfSample()
+    if state ~= bf.last then
+        bfLine(string.format("f%d %.3fs%s: %s", bf.frames, GetTime() - bf.start, where, state))
+        bf.last = state
+    end
+    if lit > 0 then
+        bf.litFrames = bf.litFrames + 1
+        if detail and not bf.detail then
+            bf.detail = detail
+            bfLine(detail)
+        end
+        if not bf.shot then
+            bf.shot = true
+            Probe:Screenshot("bags, bag icons lit")
+        end
+    end
+end
+
+local bfFrame = CreateFrame("Frame")
+bfFrame:SetScript("OnUpdate", function()
+    if not bf or not bf.start then return end
+    bf.frames = bf.frames + 1
+    bfTick("")
+    if GetTime() > bf.stop then
+        bf.start = nil
+        bfLine("-- quiet")
+    end
+end)
+
+local bfEvents = CreateFrame("Frame")
+bfEvents:SetScript("OnEvent", function(_, event, a1, a2)
+    if not bf then return end
+    local now = GetTime()
+    if not bf.start then
+        bf.start, bf.frames, bf.last = now, 0, nil
+        bf.bursts = bf.bursts + 1
+        bfLine("-- burst " .. bf.bursts)
+    end
+    bf.stop = now + BF_WINDOW
+    bfLine(string.format("f%d %.3fs %s %s %s", bf.frames, now - bf.start, event, show(a1), show(a2)))
+    bfTick(" at the event")
+end)
+
+-- Every item button the windows hold now, shown or pooled, is known: a button
+-- first seen later is one the pool made since.
+local function bfArm()
+    bf = { lines = {}, frames = 0, bursts = 0, litFrames = 0, dropped = 0,
+           known = setmetatable({}, { __mode = "k" }) }
+    for _, name in ipairs(BAG_WINDOWS) do
+        local f = frameByName(name)
+        if f then
+            for _, b in ipairs({ f:GetChildren() }) do bf.known[b] = true end
+        end
+    end
+    for _, e in ipairs(BF_EVENTS) do bfEvents:RegisterEvent(e) end
+    bfEvents:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+    return true
+end
+
+local function bfStop()
+    bfEvents:UnregisterAllEvents()
+    if bf then bf.start = nil end
+end
+
+local function bfRead(label)
+    return function()
+        bfStop()
+        local b = bf or { lines = {}, litFrames = 0, bursts = 0, dropped = 0 }
+        record("BF." .. label, { timeline = table.concat(b.lines, " ; "), litFrames = b.litFrames,
+                                 bursts = b.bursts, detail = b.detail, dropped = b.dropped })
+        say("BF " .. label .. ": " .. b.bursts .. " bursts, " .. #b.lines .. " lines (" .. b.dropped
+            .. " dropped), bag icons lit on " .. b.litFrames .. " frames" .. (b.detail and ("; " .. b.detail) or ""))
+        return b.bursts > 0, b.litFrames > 0 and ("bag icons lit on " .. b.litFrames .. " frames")
+            or "no bag icon lit"
+    end
+end
+
+local function combinedOpen()
+    local c = frameByName("ContainerFrameCombinedBags")
+    return c ~= nil and seen(c), "waiting for the combined window"
+end
+
+Probe:Steps("bagflash", {
+    title = "Glass UI: the bag icons after a disenchant (#226)",
+    { text = "Open your bags as one 'Combined Backpack' window (if they open separately: click the backpack's "
+          .. "portrait, tick the combine option). Have two items to disenchant. This step goes on by itself.",
+      timeout = 180, wait = combinedOpen },
+    { text = "Starts watching the bags.", auto = true, run = bfArm },
+    { text = "Disenchant one item and take the loot, the bags open. Press Next once the dust is in your bags.",
+      check = bfRead("1"), leave = bfStop },
+    { text = "Did the greyed bag icons flash in the empty slots that time?", ask = true },
+    { text = "Once more: starts watching the bags.", auto = true, run = bfArm },
+    { text = "Disenchant the second item and take the loot. Press Next once the dust is in your bags.",
+      check = bfRead("2"), leave = bfStop },
+    { text = "Did they flash that time?", ask = true },
+    { text = "Type /reload to save the results.", reload = true },
+})
+
 skinChecks.bagsState, skinChecks.bagsOn, skinChecks.atlasRoundTrip = bagsState, bagsOn, atlasRoundTrip
 end
 

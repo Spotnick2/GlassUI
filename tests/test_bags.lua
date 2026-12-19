@@ -181,7 +181,9 @@ eq(cpool[2].icon:GetAlpha(), 0, "combined: the empty slot dimmed")
 eq(cpool[1].icon:GetAlpha(), 1, "combined: the item shown")
 check(cpool[2].EmptyBagIcon:IsShown(), "combined: Blizzard shows the bag icon on the empty slot")
 eq(cpool[2].EmptyBagIcon:GetAlpha(), 0, "combined: the bag icon faded, the well plain glass")
--- Blizzard's next updates show, retexture and recolour it: the fade holds.
+-- Blizzard's next updates show, retexture and recolour it, with an alpha in
+-- the colour that sets the icon's alpha past the SetAlpha hook (BF, #226):
+-- the fade holds.
 WoW.bagCooldowns(C, { 133784, "empty" })
 eq(cpool[2].EmptyBagIcon:GetAlpha(), 0, "combined: still faded after a cooldown sync")
 -- A button acquired after the first style, in the combined window.
@@ -207,7 +209,7 @@ eq(BagItemSearchBox.Left:GetAlpha(), 1, "the search box back")
 eq(pool[2].icon:GetAlpha(), 0.8, "an empty slot's pattern back, at Blizzard's latest alpha")
 eq(pool[3].icon:GetAlpha(), 1, "another at 1")
 eq(pool[1]._normal:GetAlpha(), 1, "the rims back")
-eq(cpool[3].EmptyBagIcon:GetAlpha(), 1, "the combined window's bag icon back")
+eq(cpool[3].EmptyBagIcon:GetAlpha(), 0.6, "the combined window's bag icon back, at its colour's alpha")
 check(not win:IsShown() and not B.slots[pool[1]].glass:IsShown(), "our glass hidden")
 check(not B.shared.searchHost:IsShown() and not h.closeFrame:IsShown(), "the search pane and the close X too")
 GUI._test.slash("look accent ice")

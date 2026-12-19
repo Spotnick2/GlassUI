@@ -1018,6 +1018,68 @@ check(okB, "the bag icon faded passes: " .. tostring(whyB))
 eq(SkinProbeDB.results["BG.t"].ghost, 1, "one bag icon counted")
 be.EmptyBagIcon:Hide()
 be.EmptyBagIcon:SetAlpha(1)
+-- #226: the bag icon watch, from a bag event, every frame: what lit, held faded
+-- by the kit or not, on a styled button or not, new since the watch or not.
+do
+    local G4 = rawget(_G, "GlassUI")
+    local held = {}
+    G4.Engine = { byKey = { bags = { kit = { IsFaded = function(_, r) return held[r] == true end } } },
+                  Active = function() return true end }
+    local bfSteps = FP.procedures["SkinProbe/bagflash"].steps
+    local pinnedBF = GetTime
+    rawset(_G, "GetTime", function() return WoW.now or 0 end)
+    check(not bfSteps[1].wait(), "no combined window: the first step waits")
+    bfSteps[2].run()
+    be.EmptyBagIcon:Show()
+    be.EmptyBagIcon:SetAlpha(0)
+    held[be.EmptyBagIcon] = true
+    WoW.fire("BAG_UPDATE", 0)
+    WoW.tick()
+    -- Lit for one frame, no longer held: the kit lost it.
+    be.EmptyBagIcon:SetAlpha(1)
+    held[be.EmptyBagIcon] = nil
+    WoW.tick()
+    be.EmptyBagIcon:SetAlpha(0)
+    held[be.EmptyBagIcon] = true
+    WoW.tick()
+    local okF, whyF = bfSteps[3].check()
+    check(okF and whyF == "bag icons lit on 1 frames", "a lit frame is counted: " .. tostring(whyF))
+    local rf = SkinProbeDB.results["BF.1"]
+    eq(rf.bursts, 1, "one burst")
+    check(rf.timeline:find("BAG_UPDATE 0", 1, true), "the event kept: " .. rf.timeline)
+    check(rf.timeline:find("lit 1 (unheld 1, unstyled 0)", 1, true), "the lit frame's state kept: " .. rf.timeline)
+    check(rf.timeline:find("shown 1 held 1 lit 0", 1, true), "the held frames' state kept")
+    check(rf.detail and rf.detail:find("held false, styled true, new false", 1, true), "the first lit slot: " .. tostring(rf.detail))
+    -- Stopped: a later event changes nothing.
+    WoW.fire("BAG_UPDATE", 0)
+    WoW.tick()
+    bfSteps[3].check()
+    eq(SkinProbeDB.results["BF.1"].bursts, 1, "nothing after the watch stopped")
+    -- Re-armed: a button the pool made since, not styled, lit; quiet after 3 s, a second burst.
+    bfSteps[5].run()
+    WoW.fire("ITEM_PUSH", 2, 133784)
+    local nb = bagButton(0, 2, true)
+    bslots[nb] = nil
+    nb.EmptyBagIcon:Show()
+    WoW.tick()
+    nb.EmptyBagIcon:Hide()
+    WoW.tick(3.5)
+    WoW.fire("BAG_UPDATE_DELAYED")
+    WoW.tick()
+    local okN, whyN = bfSteps[6].check()
+    local rn = SkinProbeDB.results["BF.2"]
+    check(okN and whyN == "bag icons lit on 1 frames", "the new button's icon lit: " .. tostring(whyN))
+    eq(rn.bursts, 2, "a quiet gap starts a second burst")
+    check(rn.timeline:find("-- quiet", 1, true), "the quiet kept")
+    check(rn.timeline:find("slots 3 unstyled 1 new 1 |", 1, true), "the new button counted: " .. rn.timeline)
+    check(rn.detail and rn.detail:find("held false, styled false, new true", 1, true), "new and unstyled: " .. tostring(rn.detail))
+    nb:Hide()
+    free[0] = free[0] - 1
+    be.EmptyBagIcon:Hide()
+    be.EmptyBagIcon:SetAlpha(1)
+    G4.Engine = nil
+    rawset(_G, "GetTime", pinnedBF)
+end
 -- The empty test's premise, on a texture of the probe's own.
 local okR, whyR = T.atlasRoundTrip()
 check(okR, "a file texture reads no atlas: " .. tostring(whyR))

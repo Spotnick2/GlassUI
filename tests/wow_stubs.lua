@@ -182,6 +182,14 @@ end
 local coreSetTexture, coreSetAtlas = Methods.SetTexture, Methods.SetAtlas
 function Methods.SetTexture(t, file) textureArg(t, "SetTexture", file); return coreSetTexture(t, file) end
 function Methods.SetAtlas(t, atlas) textureArg(t, "SetAtlas", atlas); return coreSetAtlas(t, atlas) end
+-- WowTestKit #153: SetVertexColor's alpha is the texture's own alpha. GetAlpha
+-- reads it, and no SetAlpha hook sees it (SkinProbe BF.1/BF.2, 71542, #226).
+-- Without an alpha, the alpha stays (CH.2, 70450).
+local coreSetVertexColor = Methods.SetVertexColor
+function Methods.SetVertexColor(t, r, g, b, a)
+    coreSetVertexColor(t, r, g, b, a)
+    if a ~= nil and not t._gradient then t._alpha = a end
+end
 
 --------------------------------------------------------------------------------
 -- Widget methods the core doesn't have
