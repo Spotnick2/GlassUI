@@ -53,8 +53,10 @@ option still work.
 
 ## An early version
 
-This is an alpha of v0.1.0, the first release: every window above in glass, the suite look, and
-light quest text. More windows come in later versions.
+Glass UI is in alpha: every window above in glass, the suite look, and light quest text. The
+second alpha keeps the combined bag's icons from flashing after a disenchant, and keeps RestedXP's
+guide window in glass through a theme change on its newer versions. More windows come in later
+versions.
 
 ## Getting started
 
