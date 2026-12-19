@@ -3,7 +3,7 @@
 -- UI"). Two switches: rxp (RXPFrame) and rxparrow (RXPG_ARROW), each attached
 -- when RXPGuides loads, never a dependency.
 --
--- RestedXP v4.11.36 (References\Addons\QuestsLeveling\RXPGuides, behaviour
+-- RestedXP v4.11.44 (References\Addons\QuestsLeveling\RXPGuides, behaviour
 -- reference only, never copied), its default window ("V1") only. Its objects
 -- get the skin contract as Blizzard's do: getters, SetAlpha (held), our
 -- texture's colour, HookScript and hooksecurefunc on an instance's own
@@ -187,8 +187,11 @@ GUI.Engine.Register({
         if not buildWindow(kit, frame) then return end
         local function pass() windowPass(kit, frame) end
         -- A theme applied (its SetBackdrop on the three), the list laid out
-        -- (every frame while the window is resized), the cards filled.
-        hook(kit, frame, "UpdateVisuals", "visuals", pass)
+        -- (every frame while the window is resized), the cards filled. The
+        -- theme pass is UpdateSubTheme since 4.11.40, UpdateVisuals before
+        -- (#221): whichever this version has.
+        local theme = type(frame.UpdateSubTheme) == "function" and "UpdateSubTheme" or "UpdateVisuals"
+        hook(kit, frame, theme, "visuals", pass)
         hook(kit, tbl(frame.BottomFrame), "UpdateFrame", "list", pass)
         hook(kit, tbl(frame.CurrentStepFrame), "UpdateText", "cards", pass)
     end,

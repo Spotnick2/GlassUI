@@ -101,7 +101,7 @@ page (Esc > Options > AddOns > Glass UI), or `/glassui help` for every command.
   happened.
 - **Not in glass yet:** tooltips, the spellbook and talents, the auction house, professions, the
   group finder and the friends list. They keep Blizzard's look for now.
-- **This is an early version** (an alpha).
+- **This is the first release** (v0.1.0). More windows come in later versions.
 
 ## Reporting a problem
 
