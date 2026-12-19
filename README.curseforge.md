@@ -26,9 +26,10 @@ look at once, without a `/reload`.
 ## One look for the Glass family
 
 Choose clear, smoked or class-colour glass, a gold or ice accent for the titles, and how buttons
-answer the mouse. Glass UI's windows repaint at once, and so do the other Glass addons you let
-follow it: Glass Unit Frames, Glass Raid Frames and the rest of the family share one glass and one
-look. Every Glass addon still works on its own, with or without Glass UI.
+answer the mouse. The Glass addons you let follow Glass UI, such as Glass Unit Frames and Glass
+Raid Frames, share one glass and one look with it. Glass UI's windows repaint at once, and so do
+the followers that can change live; the settings page marks any that need a `/reload` to catch up.
+Every Glass addon still works on its own, with or without Glass UI.
 
 ## Quest pages that read on glass
 
@@ -37,19 +38,23 @@ off and you get your own setting back.
 
 ## RestedXP in glass
 
-With RestedXP installed, its guide window gets smoky glass with each step on its own card, and its
-waypoint arrow is redrawn in your accent colour over a glass distance pill.
+With RestedXP installed, its default guide window gets smoky glass with each step on its own card,
+and its waypoint arrow is redrawn in your accent colour over a glass distance pill. RestedXP's V2
+interface draws a guide window of its own, which keeps RestedXP's look; the arrow is in glass
+either way.
 
 ## Plays well with others
 
 Glass UI leaves a window alone when another addon replaces it: bag addons such as Bagnon,
 Baganator, AdiBags, ArkInventory and BetterBags, Leatrix Maps' simple map, and Glass Maps and
-Glass Quest Tracker. With ElvUI, EllesmereUI or Tukui loaded, or the gamepad interface on, it
-stays out of the way entirely.
+Glass Quest Tracker. With ElvUI, Tukui or EllesmereUI's Blizzard Skins+ module loaded, or the
+gamepad interface on when you log in, every skin stays off; the suite look and the quest text
+option still work.
 
-## New in v0.1.0
+## An early version
 
-The first release: every window above in glass, the suite look, and light quest text.
+This is an alpha of v0.1.0, the first release: every window above in glass, the suite look, and
+light quest text. More windows come in later versions.
 
 ## Getting started
 

@@ -35,7 +35,7 @@ everything reads the way you're used to.
 | Blizzard's damage meter | `meter` |
 | The quest tracker | `tracker` |
 | The breath, fatigue and feign death timers | `mirror` |
-| RestedXP's guide window, when RestedXP is installed | `rxp` |
+| RestedXP's default guide window, when RestedXP is installed (its V2 interface keeps its own look) | `rxp` |
 | RestedXP's waypoint arrow, in the suite accent | `rxparrow` |
 
 **Every skin has a switch.** `/glassui skin bags off` gives a window back its Blizzard look at once,
@@ -57,7 +57,8 @@ the setting you had.
 - Leatrix Maps' simple map;
 - Glass Maps and Glass Quest Tracker, which own their windows.
 
-With ElvUI, EllesmereUI or Tukui loaded, or the gamepad interface on, every skin stays off.
+With ElvUI, Tukui or EllesmereUI's Blizzard Skins+ module loaded, or the gamepad interface on when
+you log in, every skin stays off; the suite look and the quest text option still work.
 `/glassui skins` says why.
 
 ## Install
@@ -101,7 +102,7 @@ page (Esc > Options > AddOns > Glass UI), or `/glassui help` for every command.
   happened.
 - **Not in glass yet:** tooltips, the spellbook and talents, the auction house, professions, the
   group finder and the friends list. They keep Blizzard's look for now.
-- **This is the first release** (v0.1.0). More windows come in later versions.
+- **This is an early version** (an alpha).
 
 ## Reporting a problem
 

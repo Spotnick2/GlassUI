@@ -60,7 +60,8 @@ The newest API dump is 70532. It changes no function this plan uses.
 
 ## Only RestedXP's default window ("V1")
 
-RestedXP's beta "V2" interface (`enableBetaFeatures` + `enableV2Interface`, off by default) hides
+RestedXP's "V2" interface (`enableV2Interface`, off by default; on 4.11.44 `addon.v2:IsEnabled`
+reads only that, `UI\V2\Core.lua:1930-1934`, where 4.11.36 also wanted `enableBetaFeatures`) hides
 every V1 child and builds AceGUI windows of its own (`RXPV2GuideWindow`, active-step cards). The
 mockup is V1, so this skins V1 only.
 - **Under V2, the guide skin shows nothing:** our window glass is a child of `GuideName`, which V2
