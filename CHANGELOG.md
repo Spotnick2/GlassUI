@@ -28,3 +28,10 @@ The first release. Its alphas preview it.
   windows.
 - **One home for the Glass addons:** their settings under one "Glass UI" entry, and a page listing
   the family. Every Glass addon still works without Glass UI.
+
+### Since v0.1.0-alpha1
+
+- **The combined bag's greyed bag icons** no longer flash for a moment after a disenchant or
+  anything else that starts a cooldown.
+- **RestedXP 4.11.40 and later:** its guide window keeps its glass through a theme change.
+- `/glassui version` shows the addon's version and the client's build.

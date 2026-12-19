@@ -2613,7 +2613,14 @@ local function rxpApply(f, r, g, b)
     f:SetBackdropColor(r or 0.1, g or 0.1, b or 0.1, 1)
 end
 
-function WoW.makeRestedXP()
+-- The theme pass's name: UpdateSubTheme since 4.11.40 (GuideWindow.lua:54,
+-- map.lua:46 on 4.11.44, called as this:UpdateSubTheme() by UI\V2\Core.lua's
+-- updateTheme), UpdateVisuals before (#221). opts.theme picks it; false
+-- gives neither.
+function WoW.makeRestedXP(opts)
+    opts = opts or {}
+    local theme = opts.theme == nil and "UpdateSubTheme" or opts.theme
+    WoW.rxpThemeFn = theme
     WoW.installed.RXPGuides, WoW.loaded.RXPGuides = 2, true
     WoW.rxpObjs, WoW.rxpCalls = {}, {}
     rxpSide(function()
@@ -2644,11 +2651,14 @@ function WoW.makeRestedXP()
         steps.framePool = {}
         rxp.BottomFrame, rxp.GuideName, rxp.Footer = list, name, footer
         rxp.CurrentStepFrame, rxp.ScrollFrame, rxp.ScrollChild = steps, scroll, child
-        luaMethod(rxp, "UpdateVisuals", function(self)
+        local function visuals(self)
             for _, f in ipairs({ list, name, footer }) do rxpApply(f) end
             name.bg:SetTexture("Interface/AddOns/RXPGuides/Textures/rxp-banner")
             footer.bg:SetTexture("Interface/AddOns/RXPGuides/Textures/rxp-banner")
-        end)
+        end
+        if theme then luaMethod(rxp, theme, visuals) end
+        -- A theme with neither (a version without the pass): RenderFrame's own.
+        rawset(rxp, "_visuals", visuals)
         -- Each row's alpha is RestedXP's state; its backdrop a fill alone
         -- (backdrop.bottom: no edge file).
         luaMethod(list, "UpdateFrame", function()
@@ -2662,16 +2672,25 @@ function WoW.makeRestedXP()
         af._shown, af._level, af._width, af._height = false, 1, 32, 32
         af.texture = rxpBlizz("Texture", af, nil, "ARTWORK")
         af.text = rxpBlizz("FontString", af, nil, "OVERLAY")
-        luaMethod(af, "UpdateVisuals", function(self)
+        local function arrowVisuals(self)
             self.texture:SetTexture("Interface/AddOns/RXPGuides/Textures/rxp_navigation_arrow-1")
-        end)
+        end
+        if theme then luaMethod(af, theme, arrowVisuals) end
+        rawset(af, "_visuals", arrowVisuals)
     end)
 end
+
+-- Its theme pass, by whichever name this version has.
+local function rxpVisuals(f)
+    local fn = WoW.rxpThemeFn
+    if fn then f[fn](f) else f._visuals(f) end
+end
+WoW.rxpVisuals = rxpVisuals
 
 -- RenderFrame: a theme applied, each piece's alpha back (QS.2).
 function WoW.rxpTheme(r, g, b)
     rxpSide(function()
-        RXPFrame:UpdateVisuals(true)
+        rxpVisuals(RXPFrame)
         for _, f in ipairs({ RXPFrame.BottomFrame, RXPFrame.GuideName, RXPFrame.Footer }) do
             for _, k in ipairs(NINE) do if rawget(f, k) then rawset(f[k], "_alpha", 1) end end
         end
@@ -2759,7 +2778,7 @@ function WoW.rxpShow() WoW.asBlizzard(function() RXPFrame:Show() end) end
 
 -- DrawArrow: the turn (SetRotation past the pi/64 throttle) and the text
 -- when the distance changes; the arrow text size setting: SetFont alone.
-function WoW.rxpArrowShow() WoW.asBlizzard(function() RXPG_ARROW:UpdateVisuals(); RXPG_ARROW:Show() end) end
+function WoW.rxpArrowShow() WoW.asBlizzard(function() rxpVisuals(RXPG_ARROW); RXPG_ARROW:Show() end) end
 function WoW.rxpTurn(rad) WoW.asBlizzard(function() RXPG_ARROW.texture:SetRotation(rad) end) end
 function WoW.rxpArrowText(s) WoW.asBlizzard(function() RXPG_ARROW.text:SetText(s) end) end
 function WoW.rxpArrowFont(size) WoW.asBlizzard(function() RXPG_ARROW.text:SetFont("Fonts\\FRIZQT__.TTF", size, "OUTLINE") end) end

@@ -1,8 +1,9 @@
 -- The RestedXP skins (#56, docs/RESTEDXP.md): attached only with RestedXP;
 -- the guide window's glass (a child of GuideName, below all three, from the
 -- header to the footer), every backdrop piece faded and held through a theme
--- change (the pass after UpdateVisuals), the band and hairlines, the scroll
--- track; rows' pieces faded, their alpha RestedXP's; cards on glass; each
+-- change (the pass after UpdateSubTheme, or UpdateVisuals before 4.11.40,
+-- #221), the band and hairlines, the scroll track; rows' pieces faded, their
+-- alpha RestedXP's; cards on glass; each
 -- hook queues one pass a frame later, re-queued after a dropped one; the
 -- collapse and V2. The arrow: RestedXP's texture faded, ours turned with
 -- every SetRotation, its start angle read, the accent, the pill sized after
@@ -58,7 +59,7 @@ eq(h.track.fill._points[1][2], F.ScrollFrame.ScrollBar, "round the scroll bar")
 
 -- RestedXP's first theme: its SetBackdrop makes the pieces; the pass a frame later fades them.
 WoW.rxpTheme()
-eq(GN.TopEdge:GetAlpha(), 1, "inside UpdateVisuals: nothing faded yet")
+eq(GN.TopEdge:GetAlpha(), 1, "inside UpdateSubTheme: nothing faded yet")
 WoW.flushTimers(0)
 for _, f in ipairs({ GN, BF, FT }) do allFaded(f, "a frame later") end
 eq(GN.bg:GetAlpha(), 0, "the header's banner faded")
@@ -68,7 +69,7 @@ eq(GN.icon:GetAlpha(), 1, "the guide's icon RestedXP's")
 eq(FT.cog:GetAlpha(), 1, "the cog RestedXP's")
 eq(F.ScrollFrame.ScrollBar:GetAlpha(), 1, "the scroll bar RestedXP's")
 -- A theme change: the same pieces reused, re-textured and re-coloured, their
--- alpha back as QS.2 measured; the pass after UpdateVisuals fades them again.
+-- alpha back as QS.2 measured; the pass after UpdateSubTheme fades them again.
 local piece = GN.TopEdge
 WoW.rxpTheme(0.5, 0.2, 0.1)
 eq(GN.TopEdge, piece, "(the stub) the pieces reused")
@@ -132,7 +133,7 @@ for i, card in ipairs(cards) do eq(#ours(card), 1, "card " .. i .. ": one glass 
 -- The hooks: many calls in a frame, one pass.
 local before = #WoW.timers
 WoW.asBlizzard(function()
-    for _ = 1, 5 do BF.UpdateFrame(); F.CurrentStepFrame.UpdateText(); F:UpdateVisuals() end
+    for _ = 1, 5 do BF.UpdateFrame(); F.CurrentStepFrame.UpdateText(); F:UpdateSubTheme() end
 end)
 eq(#WoW.timers - before, 3, "fifteen calls in a frame: one pass per hook queued")
 WoW.flushTimers(0)
@@ -143,7 +144,7 @@ WoW.flushTimers(0)
 -- again, the next hook still queues and runs.
 for _, off in ipairs({ "skin rxp off", "off" }) do
     local on = off == "off" and "on" or "skin rxp on"
-    WoW.asBlizzard(function() F:UpdateVisuals() end)
+    WoW.asBlizzard(function() F:UpdateSubTheme() end)
     GUI._test.slash(off)
     WoW.flushTimers(0)
     GUI._test.slash(on)
@@ -269,4 +270,26 @@ end
 
 eq(next(GUI.failures), nil, "no failures")
 for k, v in pairs(GUI.failures) do io.write("    " .. k .. ": " .. v .. "\n") end
+
+-- #221: before 4.11.40 the theme pass was UpdateVisuals. That version's theme
+-- change is held the same way, and nothing reads as missing.
+GUI = loadAddon({ before = function() WoW.makeRestedXP({ theme = "UpdateVisuals" }) end })
+F, GN, BF, FT = RXPFrame, RXPFrame.GuideName, RXPFrame.BottomFrame, RXPFrame.Footer
+check(F.UpdateSubTheme == nil, "(the stub) an older RestedXP: no UpdateSubTheme")
+WoW.rxpTheme()
+WoW.flushTimers(0)
+WoW.rxpTheme(0.5, 0.2, 0.1)
+eq(BF.TopEdge:GetAlpha(), 1, "(the stub) older: the theme brought the alpha back")
+WoW.flushTimers(0)
+for _, f in ipairs({ GN, BF, FT }) do allFaded(f, "older, after a theme change") end
+eq(next(GUI.failures), nil, "older: no failures")
+
+-- Neither name (a version without a theme pass): recorded as missing, the
+-- rest of the skin still attached.
+GUI = loadAddon({ before = function() WoW.makeRestedXP({ theme = false }) end })
+check(GUI.failures["missing:rxp:visuals"] ~= nil, "neither: missing:rxp:visuals recorded")
+eq(GUI.Engine.Status("rxp"), "on", "neither: the skin still on")
+WoW.rxpLoadGuide()
+WoW.flushTimers(0)
+eq(RXPFrame.ScrollChild.framePool[1].Center:GetAlpha(), 0, "neither: the list's pass still runs")
 done("test_rxp")

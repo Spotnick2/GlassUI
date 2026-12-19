@@ -21,8 +21,11 @@ completes. Questie's tracker stays in #56 for later.
 - **Its colour is the suite accent** (gold or ice, `Suite.Accent`), not the mockup's blue.
 - **Questie is ignored for now.**
 
-Anatomy from RestedXP v4.11.36 (`References\Addons\QuestsLeveling\RXPGuides`, behaviour reference
-only, never copied), `RXPGuides\GuideWindow.lua`, `Themes.lua`, `map.lua`, `UI\V2\Core.lua`.
+Anatomy from RestedXP v4.11.36, re-read on v4.11.44 for #221 (`References\Addons\QuestsLeveling\RXPGuides`,
+behaviour reference only, never copied), `RXPGuides\GuideWindow.lua`, `Themes.lua`, `map.lua`,
+`UI\V2\Core.lua`. 4.11.40 renamed the theme pass `UpdateVisuals` to `UpdateSubTheme`, run through
+the shared `UpdateTheme` (`UI\V2\Core.lua:48`, `this:UpdateSubTheme(payload)`); the rest the skin reads
+is unchanged.
 Measured on 70450 (FOREVER-PROBE QS.1-QS.4):
 - `RXPFrame` and `RXPG_ARROW` exist at RestedXP's load;
 - a theme change brings back the alpha of every backdrop piece (954);
@@ -57,7 +60,8 @@ The newest API dump is 70532. It changes no function this plan uses.
 
 ## Only RestedXP's default window ("V1")
 
-RestedXP's beta "V2" interface (`enableBetaFeatures` + `enableV2Interface`, off by default) hides
+RestedXP's "V2" interface (`enableV2Interface`, off by default; on 4.11.44 `addon.v2:IsEnabled`
+reads only that, `UI\V2\Core.lua:1930-1934`, where 4.11.36 also wanted `enableBetaFeatures`) hides
 every V1 child and builds AceGUI windows of its own (`RXPV2GuideWindow`, active-step cards). The
 mockup is V1, so this skins V1 only.
 - **Under V2, the guide skin shows nothing:** our window glass is a child of `GuideName`, which V2
@@ -102,7 +106,9 @@ footer stay.
 - the window's OnShow (the engine);
 - **a frame after** each of these instance functions, hooked with `hooksecurefunc` on the frame
   that owns the field:
-  - `RXPFrame.UpdateVisuals`: a theme applied, which re-runs `SetBackdrop`;
+  - `RXPFrame.UpdateSubTheme` (`GuideWindow.lua:54` on 4.11.44), or `UpdateVisuals` before 4.11.40,
+    whichever the frame has (#221): a theme applied, which re-runs `SetBackdrop`. With neither,
+    `missing:rxp:visuals` is recorded and the other two hooks still run;
   - `BottomFrame.UpdateFrame`: the list laid out (also every frame while the window is resized);
   - `CurrentStepFrame.UpdateText`: the cards filled.
 - **The hook only queues:** one pass per frame at most, however many calls come. It's checked
@@ -117,7 +123,7 @@ footer stay.
     region once, and reasserts and reads back its alpha each time. That reassertion is what holds
     the fade after RestedXP's `SetBackdrop`, which reuses the pieces (`NineSlice`) and only sets
     their textures and vertex colours, never their `SetAlpha` (Blizzard's `Backdrop.lua`); QS.2 measured
-    the alpha coming back, so the pass after `UpdateVisuals` covers it whatever the mechanism.
+    the alpha coming back, so the pass after the theme pass covers it whatever the mechanism.
     The likely one, measured on the bags since (#226, 71542): a texture's `SetVertexColor` with an
     alpha sets its alpha, and the backdrop colours carry one. The kit's fade now hooks
     `SetVertexColor` too, so a recoloured piece is held at once; the pass stays for the rest;
@@ -138,8 +144,8 @@ angle RestedXP sets.*
 - Our arrow only mirrors the rotation; nothing of RestedXP's is driven.
 
 `RXPG_ARROW` is a plain frame on UIParent, 32 × 32 × its scale. It holds:
-- `.texture`, the arrow, set by RestedXP's `UpdateVisuals` (`SetTexture` only, never its alpha or
-  colour);
+- `.texture`, the arrow, set by RestedXP's `UpdateSubTheme` (`map.lua:46`; `UpdateVisuals` before
+  4.11.40), with `SetTexture` only, never its alpha or colour;
 - `.text`, "title\n(N yd)", below the arrow.
 
 RestedXP turns the arrow from its OnUpdate (`DrawArrow`) through `texture:SetRotation(rad)`, when the
@@ -225,8 +231,11 @@ changed before.
   - one host each across pool reuse.
 - **Cards:** pieces and tab faded, one glass each, across reuse from an ordinary card to a tip
   and back.
-- **Hooks:** `UpdateVisuals`, `UpdateFrame`, `UpdateText` each queue one pass a frame later, and
-  many calls in a frame make one pass.
+- **Hooks:** `UpdateSubTheme` (or `UpdateVisuals`, #221), `UpdateFrame`, `UpdateText` each queue
+  one pass a frame later, and many calls in a frame make one pass.
+  - **The theme pass's name:** a RestedXP before 4.11.40 (`UpdateVisuals` only) is held through a
+    theme change the same way; with neither name, `missing:rxp:visuals` is recorded and the list's
+    pass still runs.
   - **Queue, off, on:** a pass queued, the skin (then the master switch) turned off before the next
     frame, the callback dropped, the skin on again: the next step's hook still queues and runs a
     pass.
