@@ -79,8 +79,11 @@ Paths are under `Blizzard_UIPanels_Game/` unless named. CF is `Camelot/Character
 - **Hazards:**
   - the slots' click path;
   - **the currency pane and its transfer UI stay 100% stock**: its rows and its transfer-log toggle
-    (Ellesmere v9.8.6 WindowPacks, "taints warband currency transfer", ~5376: any skinning taints
-    the warband transfer, the protected `RequestCurrencyFromAccountCharacter`) (Codex);
+    (Ellesmere v10.2 WindowPacks, "NOTHING IN THE CURRENCY-TRANSFER PATH GETS SKINNED" and "Any
+    write taints the protected RequestCurrencyFromAccountCharacter()", 5974-5981, and "currency
+    transfer log toggle never restyled (breaks transfers)", 5412-5413: any write there makes the
+    warband transfer forbidden, and only after the session's first one, so testing once proves
+    nothing) (Codex);
   - the UI panel's width;
   - the gamepad stand-down (the engine's).
 - **References.** Ellesmere fades the hosts, the stats chrome, the strip and the model background,

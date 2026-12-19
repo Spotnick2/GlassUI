@@ -5,8 +5,8 @@
 -- wow-ui-source forever 70450): no Bg or Inset; its backdrops are the left and
 -- right pane hosts. Hazards: the slots' click is the protected equip/use path
 -- (alpha and our own children only: no script, field or hook on them); the
--- currency pane and its transfer UI are never touched (Ellesmere: skinning
--- them taints the warband transfer); the UI panel's width and the collapse
+-- currency pane and its transfer UI are never touched (Ellesmere v10.2
+-- WindowPacks, 5974-5981: any write there taints the warband transfer); the UI panel's width and the collapse
 -- state are Blizzard's.
 --
 -- The window glass with the floor, a smoky title band, the portrait's disc,

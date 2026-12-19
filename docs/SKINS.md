@@ -3,7 +3,7 @@
 Built on 2026-10-21 from three read-only surveys:
 - `wow-ui-source` origin/forever (1.60.1.70450): what loads for the camelot game type, which is in
   the mainline family, `[Family]` = Mainline, `[Game]` = Camelot;
-- EllesmereUI's (read at v9.6.1; the passages our docs cite checked against v9.8.6, #183) and ElvUI's
+- EllesmereUI's (read at v9.6.1; the passages our docs cite checked against v10.2, #183, #227) and ElvUI's
   skins on Forever. These are **behaviour references only**: both write geometry, which our contract
   forbids.
 
