@@ -387,9 +387,27 @@ WoW.asBlizzard(function() f25.Art:SetVertexColor(1, 1, 1) end)
 eq(#got25, n25, "a recolour without an alpha: nothing taken")
 eq(f25.Lit:GetAlpha(), 0, "our own tint with an alpha on a faded region: the fade holds")
 for _, a in ipairs(lit25) do check(a ~= 0.9, "and the tint's alpha isn't taken for Blizzard's") end
+-- Blizzard recolours the tinted one too: its alpha is the latest, and the
+-- tint's restore (its colour read before, alpha included) mustn't undo it.
+WoW.asBlizzard(function() f25.Lit:SetVertexColor(0.2, 0.2, 0.2, 0.4) end)
+eq(f25.Lit:GetAlpha(), 0, "a faded, tinted region recoloured: still faded")
+-- A secret alpha (the 71542 dump allows one): the fade holds, nothing taken,
+-- nothing thrown (the client throws on comparing a secret, even with nil).
+local secret25 = WoW.Secret("vertex alpha")
+local okS = pcall(function()
+    WoW.asBlizzard(function() f25.Art:SetVertexColor(1, 1, 1, secret25) end)
+end)
+check(okS, "a secret alpha: the hook doesn't throw")
+eq(f25.Art:GetAlpha(), 0, "a secret alpha: still faded")
+eq(#got25, n25, "a secret alpha: not passed on")
 GUI.Engine.SetEnabled("y", false)
-eq(f25.Art:GetAlpha(), 0.5, "off: the recolour's alpha back, Blizzard's latest")
+eq(f25.Art:GetAlpha(), 0.5, "off: the latest plain alpha back, Blizzard's recolour's, not the secret")
+eq(f25.Lit:GetAlpha(), 0.4, "off: a faded, tinted region gets Blizzard's latest alpha, not the tint's")
 WoW.asBlizzard(function() f25.Art:SetVertexColor(1, 1, 1, 0.7) end)
 eq(f25.Art:GetAlpha(), 0.7, "off: Blizzard's recolours stand")
+local okOff = pcall(function()
+    WoW.asBlizzard(function() f25.Art:SetVertexColor(1, 1, 1, secret25) end)
+end)
+check(okOff, "off: a secret alpha doesn't throw either")
 
 done("test_engine")

@@ -125,8 +125,11 @@ local function holdAt(kit, region, to, onAlpha)
         -- 0.5 on every BAG_UPDATE_COOLDOWN (SkinProbe BF.1/BF.2, 71542, #226).
         -- Without an alpha it leaves the alpha alone (CH.2, 70450).
         if type(region.SetVertexColor) == "function" then
+            -- The alpha may be secret (the 71542 dump allows it), and a secret
+            -- is never compared, not even with nil (the porting guide): only
+            -- a faded region's call is read, secrecy first.
             hooksecurefunc(region, "SetVertexColor", function(r, _, _, _, alpha)
-                if alpha ~= nil then blizzardAlpha(r, alpha) end
+                if faded[r] and (API.IsSecret(alpha) or alpha ~= nil) then blizzardAlpha(r, alpha) end
             end)
         end
     end
@@ -406,14 +409,17 @@ end
 -- A live skin turned off: every fade back to Blizzard's latest alpha, every
 -- blank and tint given back, our panels hidden.
 function K:Restore()
+    -- The tints before the fades: a tint's colour carries the alpha read
+    -- before it, and on a region also faded the fade's is Blizzard's latest
+    -- (#226), so the fade's restore comes last.
+    for tex, s in pairs(tinted) do
+        if s.kit == self then untint(tex, s) end
+    end
     for region, s in pairs(faded) do
         if s.kit == self then unfade(region, s) end
     end
     for tex, s in pairs(blanked) do
         if s.kit == self then unblank(tex, s) end
-    end
-    for tex, s in pairs(tinted) do
-        if s.kit == self then untint(tex, s) end
     end
     for fs, s in pairs(coloured) do
         if s.kit == self then untext(fs, s) end
