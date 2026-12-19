@@ -47,8 +47,10 @@ Our glass, with no `layoutIndex`, is left out of the menu's layout (LayoutFrame.
     mixin method**. Native getters and the engine's `OnShow` post-hook on the menu are allowed; no
     button script is hooked or replaced (Codex). It only reacts to Blizzard showing it.
 - **References** (behaviour only):
-  - **Ellesmere** (v10.2 WindowPacks, `Skin_GameMenu`, 13268-13365; its own Pause Menu style
-    option, and Blizzard's look under the default one): its window shell on the menu once, the
+  - **Ellesmere** (v10.2 WindowPacks, `Skin_GameMenu`, 13268-13365; its Pause Menu card in Window
+    Skins, read once at login, `EllesmereUI.GameMenuWindowStyle`, `EUI_BlizzardSkin_Core.lua:300-307`:
+    the skin is off when `Blizz Default` is selected, and the card starts from the other windows'
+    choices, 160-198): its window shell on the menu once, the
     `Border` at alpha 0, the header's art faded and its title moved into the shell's title bar, and
     `hooksecurefunc(GameMenuFrame, "InitButtons")` for the pooled buttons (13362). No `OnShow` hook
     any more (v9.8.6 had one, in `EUI_BlizzardSkin_Dialogs.lua`). It moves the title, which we
