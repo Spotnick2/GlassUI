@@ -81,6 +81,27 @@ if ($Probe -or $ProbeOnly) {
         Write-Host "ForeverProbe at $ForeverProbe has no deploy.ps1 -Module (ForeverProbe#47): update that checkout. Nothing was deployed." -ForegroundColor Red
         exit 1
     }
+    # ForeverProbe's own checks (the module's dependency, the host checkout,
+    # luac -p) run only inside its deploy, which comes after GlassUI's. So with
+    # -Probe that whole deploy runs first into a throwaway folder: a refusal
+    # there stops before anything reaches $AddOnsPath (Codex on #229).
+    # -ProbeOnly needs no trial: its deploy is the first copy, and a refused
+    # module copies nothing.
+    if ($Probe -and -not $ProbeOnly) {
+        $trial = Join-Path ([IO.Path]::GetTempPath()) ("GlassUI-probe-trial-" + [guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Path $trial | Out-Null
+        try {
+            $out = & pwsh -NoProfile -File $hostDeploy -AddOnsPath $trial -Module $ProbeDir -NoLint 2>&1
+            $refused = $LASTEXITCODE -ne 0
+        } finally {
+            Remove-Item -LiteralPath $trial -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        if ($refused) {
+            $out | ForEach-Object { Write-Host "  $_" }
+            Write-Host "ForeverProbe refuses SkinProbe (above). Nothing was deployed." -ForegroundColor Red
+            exit 1
+        }
+    }
 }
 
 function Deploy-Probe {
